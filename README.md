@@ -192,8 +192,9 @@ See the [software design document](docs/architecture/software-design-document.md
 The accepted [October 2026 feature horizon](docs/roadmap/feature-horizon-2026-10.md)
 orders ten post-MVP feature families. Its first prerequisite,
 [ADR 0084](docs/adr/0084-bounded-gltf-scene-import-identity.md), defines a
-staged default-scene import contract; the current runtime still rejects glTF
-scenes and nodes until those implementation slices land.
+staged default-scene import contract. The asset store now retains a bounded
+[selected-scene blueprint](docs/assets/scene-blueprint.md); compilation into
+ordinary world entities and service application remain subsequent slices.
 The [source release-candidate checklist](docs/release/release-candidate.md)
 documents the separately gated tag, local archive preparation/verification,
 and publication sequence. The
