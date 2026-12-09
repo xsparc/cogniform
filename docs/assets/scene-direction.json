@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "618312ce6c9318d8b08c07d109c30bc48ea807d4",
+  "scanned_at": "2026-12-09",
+  "coverage": ["default branch and full baseline suite", "PR history and open issues", "ADR 0084", "F01 roadmap", "asset lifecycle", "CI", "Khronos specification"],
+  "findings": [{
+    "finding": "The accepted F01 direction has an identity and lifecycle contract but still rejects scene hierarchies at import.",
+    "source_event_date": "2026-10-06",
+    "citations": ["docs/adr/0084-bounded-gltf-scene-import-identity.md", "docs/roadmap/development-implementation-plan.md", "https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#scenes"],
+    "confidence": "high",
+    "relevance": "Authored hierarchies are the prerequisite for the approved scene-instantiation workflow.",
+    "direction_alignment": "Implements the first explicit dependency-ordered F01 slice.",
+    "opportunity_or_risk": "Preserve source hierarchy without introducing renderer-owned or implicit world identities.",
+    "engineering_cost": "Bounded graph and TRS validation, immutable asset value, residency accounting, lifecycle tests, runnable inspector.",
+    "disposition": "implement",
+    "roadmap_delta": "CF086 blueprint decoding in review; pure patch compilation remains next.",
+    "verification_needed": "Whole-forest negatives, selection and transform fixtures, exact retention accounting, atomic refusal, rehydration, full workspace gates."
+  }],
+  "overall_recommendation": "Deliver bounded selected-scene retention before patch compilation or service application.",
+  "evidence_gaps": ["Imported scene rendering depends on the later compiler and service slices.", "Existing explicitly ignored conformance tests remain adapter-gated and are not claimed by this CPU importer change."]
+}

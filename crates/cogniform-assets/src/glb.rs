@@ -126,10 +126,39 @@ pub(crate) fn decode_glb(
     let (json, binary) = split_glb(bytes, limits)?;
     let mut value: serde_json::Value = serde_json::from_slice(json)
         .map_err(|_| diagnostic(AssetDiagnosticCode::InvalidJson, "glb.json", None))?;
+    // Remove scene fields before extension stripping, so node extensions cannot
+    // silently inherit support intended only for materials. Defer unsupported
+    // classification until the existing mesh/resource validation also succeeds.
+    let scene = crate::scene::extract(&mut value, limits);
+    if let Err(diagnostic) = &scene
+        && !diagnostic.code.permits_proxy()
+    {
+        return Err(diagnostic.clone());
+    }
     let extensions = remove_declared_extensions_and_features(&mut value)?;
     let root: Root = serde_json::from_value(value)
         .map_err(|_| diagnostic(AssetDiagnosticCode::InvalidJson, "glb.json.schema", None))?;
-    let decoded = validate_root(&root, binary, limits, &extensions)?;
+    let mut decoded = validate_root(&root, binary, limits, &extensions)?;
+    decoded.scene = scene?;
+    if let Some(scene) = &decoded.scene {
+        decoded.byte_len = decoded
+            .byte_len
+            .checked_add(scene.decoded_bytes())
+            .ok_or_else(|| {
+                diagnostic(
+                    AssetDiagnosticCode::ByteLimitExceeded,
+                    "glb.scene.bytes",
+                    None,
+                )
+            })?;
+        if decoded.byte_len > limits.max_asset_decoded_bytes.get() {
+            return Err(diagnostic(
+                AssetDiagnosticCode::ByteLimitExceeded,
+                "glb.scene.bytes",
+                None,
+            ));
+        }
+    }
     extensions.unsupported.map_or(Ok(decoded), Err)
 }
 
@@ -1583,6 +1612,7 @@ fn validate_root(
         return Err(unsupported);
     }
     Ok(DecodedAsset {
+        scene: None,
         meshes,
         base_color_texture: textures.base_color,
         emissive_texture: textures.emissive,
@@ -5396,6 +5426,7 @@ pub(crate) fn proxy_asset() -> DecodedAsset {
         })
         .collect();
     DecodedAsset {
+        scene: None,
         meshes: vec![DecodedMesh {
             vertices: Arc::from(vertices),
             material: AssetMaterial::new(

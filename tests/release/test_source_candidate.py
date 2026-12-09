@@ -493,9 +493,14 @@ def test_admission_failures(temporary: Path) -> None:
 def test_attribute_and_public_safeguards(temporary: Path) -> None:
     output = temporary / "safeguard-output"
     output.mkdir()
-    with mock.patch.dict(
-        os.environ,
+    # Replace the Python mapping rather than rewriting the native environment.
+    # On Windows, restoring an inherited empty Git config value through putenv
+    # can delete it and break subsequent disposable-repository commands.
+    with mock.patch.object(
+        os,
+        "environ",
         {
+            **os.environ,
             "GIT_CONFIG_COUNT": "7",
             "GIT_NO_LAZY_FETCH": "0",
             "GIT_NO_REPLACE_OBJECTS": "0",

@@ -63,6 +63,10 @@ CF079 uniform as a fixed prefix.
 
 ## Ownership and lifecycle
 
+CF086 adds the [bounded selected-scene blueprint](scene-blueprint.md) to the
+same decoded-asset lifecycle. It validates complete source trees and retains
+only selected reachable nodes; it does not instantiate or render them.
+
 An asset is identified by the SHA-256 digest of its exact source bytes. The
 canonical `ContentHash` representation is 64 lowercase hexadecimal characters.
 Callers provide both the expected digest and the bytes to `AssetStore::enqueue`;

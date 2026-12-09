@@ -26,6 +26,14 @@ pub struct AssetLimits {
     pub max_accessors: NonZeroU32,
     /// Maximum material records parsed from one GLB.
     pub max_materials: NonZeroU32,
+    /// Maximum scene records in one source, including unselected scenes.
+    pub max_scenes: NonZeroU32,
+    /// Maximum source node records, including unreachable nodes.
+    pub max_scene_nodes: NonZeroU32,
+    /// Maximum root-to-leaf node count in the complete source forest.
+    pub max_scene_depth: NonZeroU32,
+    /// Maximum UTF-8 bytes in a discarded scene or node name.
+    pub max_scene_name_bytes: NonZeroU32,
     /// Maximum width or height accepted for one embedded texture image.
     pub max_texture_dimension_2d: NonZeroU32,
     /// Maximum pixel count accepted for one embedded texture image.
@@ -60,6 +68,10 @@ impl Default for AssetLimits {
             max_buffer_views: NonZeroU32::new(256).expect("constant is non-zero"),
             max_accessors: NonZeroU32::new(256).expect("constant is non-zero"),
             max_materials: NonZeroU32::new(256).expect("constant is non-zero"),
+            max_scenes: NonZeroU32::new(16).expect("constant is non-zero"),
+            max_scene_nodes: NonZeroU32::new(256).expect("constant is non-zero"),
+            max_scene_depth: NonZeroU32::new(64).expect("constant is non-zero"),
+            max_scene_name_bytes: NonZeroU32::new(256).expect("constant is non-zero"),
             max_texture_dimension_2d: NonZeroU32::new(2_048).expect("constant is non-zero"),
             max_texture_pixels: NonZeroU64::new(4_194_304).expect("constant is non-zero"),
             max_texture_decoded_bytes: NonZeroU64::new(16 * 1_024 * 1_024)
@@ -1530,6 +1542,7 @@ pub(crate) struct DecodedMesh {
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct DecodedAsset {
+    pub(crate) scene: Option<crate::AssetSceneBlueprint>,
     pub(crate) meshes: Vec<DecodedMesh>,
     pub(crate) base_color_texture: Option<AssetTexture>,
     pub(crate) emissive_texture: Option<AssetTexture>,

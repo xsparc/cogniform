@@ -2503,6 +2503,16 @@ F01 now proceeds through three independently reviewable implementation slices:
 
 ## 6. Deferred roadmap
 
+### CF086: Selected-scene blueprint (in review)
+
+The 9 December 2026 portfolio request authorizes F01 slice one. The asset-domain
+decoder validates every scene/node, retains only the selected closure, maps
+positive TRS, and accounts for immutable blueprint residency. A runnable file
+example and regressions cover malformed/unreachable graphs, bounds, proxy
+precedence, repeated meshes, eviction and exact rehydration. See
+[CF086 evidence](../assets/scene-blueprint.md). The next dependency is the pure
+blueprint-to-patch compiler from ADR 0084; no scene application is included here.
+
 The accepted [October 2026 feature horizon](feature-horizon-2026-10.md)
 records exactly ten research-backed candidates with examples, use cases,
 dependencies, risks, and verification needs. The maintainer authorized the
