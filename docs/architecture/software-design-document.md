@@ -1010,3 +1010,14 @@ planning assumptions, not production commitments.
   <https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html>
 - `bevy_mikktspace` 1.0.0:
   <https://github.com/bevyengine/bevy_mikktspace>
+
+## Aggregate texture residency regression
+
+Run `cargo test -p cogniform-assets --locked --offline textured_glbs_recover`.
+Two GLBs each retain 216 geometry bytes and 16 RGBA bytes. Both fit a 464-byte
+store. With a 463-byte limit the second import is rejected, its pending bytes
+are released, and the first upload remains readable. Evict the rejected record
+and the resident asset before retrying. An upload snapshot held by the caller
+retains its original pixels after eviction. Store occupancy therefore measures
+store-owned data only. The test covers both queue orders and returns occupancy
+to zero. It needs no renderer or external files.

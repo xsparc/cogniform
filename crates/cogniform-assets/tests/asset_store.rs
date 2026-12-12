@@ -7507,3 +7507,76 @@ fn assert_texcoord(actual: [cogniform_protocol::FiniteF32; 2], expected: [f32; 2
         assert_eq!(actual.get().to_bits(), expected.to_bits());
     }
 }
+
+#[test]
+fn textured_glbs_recover_after_aggregate_residency_pressure_in_either_order() {
+    // Two distinct 2x2 textures, each with 216 mesh bytes and 16 texel bytes.
+    const SIZE: u64 = 232;
+    for (first, second) in [(17, 231), (231, 17)] {
+        let a = rgba_texture_glb(&[[first, 0, 0, 255]; 4], 2, 2);
+        let b = rgba_texture_glb(&[[second, 0, 0, 255]; 4], 2, 2);
+        let left = content_hash(&a);
+        let right = content_hash(&b);
+        let key = |content_hash| AssetMeshKey {
+            content_hash,
+            mesh_index: 0,
+        };
+        for budget in [SIZE * 2 - 1, SIZE * 2] {
+            let mut config = AssetStoreConfig::default();
+            config.limits.max_resident_cpu_bytes = NonZeroU64::new(budget).unwrap();
+            let mut store = AssetStore::new(config);
+            store.enqueue(left, a.clone()).unwrap();
+            store.enqueue(right, b.clone()).unwrap();
+            assert_eq!(store.process_next().unwrap().state, AssetState::Ready);
+            let retained = store.upload_job(key(left)).unwrap();
+            let outcome = store.process_next().unwrap();
+            assert_eq!(outcome.content_hash, right);
+            assert_eq!(store.stats().pending_source_bytes, 0);
+            assert_eq!(store.stats().pending_imports, 0);
+            if budget == SIZE * 2 {
+                assert_eq!(outcome.state, AssetState::Ready);
+                assert_eq!(store.stats().resident_cpu_bytes, budget);
+            } else {
+                assert_eq!(outcome.state, AssetState::Rejected);
+                let record = store.record(right).unwrap();
+                assert_eq!(record.decoded_bytes, 0);
+                assert_eq!(
+                    record.diagnostics[0].code,
+                    AssetDiagnosticCode::ByteLimitExceeded
+                );
+                assert!(store.upload_job(key(right)).is_err());
+                assert_eq!(store.stats().resident_cpu_bytes, SIZE);
+                assert_eq!(store.evict(right).released_resident_cpu_bytes, 0);
+            }
+            assert_eq!(
+                store
+                    .upload_job(key(left))
+                    .unwrap()
+                    .base_color_texture()
+                    .unwrap()
+                    .rgba8()[0],
+                first
+            );
+            assert_eq!(store.evict(left).released_resident_cpu_bytes, SIZE);
+            assert!(store.upload_job(key(left)).is_err());
+            if budget < SIZE * 2 {
+                store.enqueue(right, b.clone()).unwrap();
+                assert_eq!(store.process_next().unwrap().state, AssetState::Ready);
+            }
+            assert_eq!(store.stats().resident_cpu_bytes, SIZE);
+            assert_eq!(store.stats().records, 1);
+            let recovered = store.upload_job(key(right)).unwrap();
+            assert_eq!(
+                recovered.base_color_texture().unwrap().rgba8(),
+                [second, 0, 0, 255].repeat(4)
+            );
+            assert_eq!(
+                retained.base_color_texture().unwrap().rgba8(),
+                [first, 0, 0, 255].repeat(4)
+            );
+            assert_eq!(store.evict(right).removed_textures, 1);
+            assert_eq!(store.stats().resident_cpu_bytes, 0);
+            assert_eq!(store.stats().records, 0);
+        }
+    }
+}
