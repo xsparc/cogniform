@@ -2732,10 +2732,32 @@ fn decode_png(
     decode_png_image(bytes, width, height, limits, image_index)
 }
 
+// A suffix check alone accepts a second image after an otherwise valid IEND.
+// Walk declared chunk boundaries so marker bytes inside a payload are inert.
+fn has_exact_png_end(bytes: &[u8]) -> bool {
+    let Some(mut chunks) = bytes.get(PNG_SIGNATURE.len()..) else {
+        return false;
+    };
+    while chunks.len() >= 12 {
+        if &chunks[4..8] == b"IEND" {
+            return chunks == PNG_IEND;
+        }
+        let Some(rest) = read_be_u32(chunks, 0)
+            .and_then(|length| usize::try_from(length).ok())
+            .and_then(|length| length.checked_add(12))
+            .and_then(|size| chunks.get(size..))
+        else {
+            return false;
+        };
+        chunks = rest;
+    }
+    false
+}
+
 fn validate_png_framing(bytes: &[u8], image_index: u32) -> Result<(), AssetDiagnostic> {
     if bytes.len() < 33
         || bytes.get(..8) != Some(&PNG_SIGNATURE)
-        || !bytes.ends_with(&PNG_IEND)
+        || !has_exact_png_end(bytes)
         || read_be_u32(bytes, 8) != Some(PNG_IHDR_LENGTH)
         || bytes.get(12..16) != Some(b"IHDR")
     {

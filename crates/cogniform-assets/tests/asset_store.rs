@@ -7580,3 +7580,45 @@ fn textured_glbs_recover_after_aggregate_residency_pressure_in_either_order() {
         }
     }
 }
+
+#[test]
+fn embedded_png_ends_at_first_terminal_chunk_in_either_texture_slot() {
+    let base = encode_png(2, 2, png::ColorType::Rgba, png::BitDepth::Eight, &[19; 16]);
+    let normal = encode_png(2, 2, png::ColorType::Rgba, png::BitDepth::Eight, &[127; 16]);
+    let valid = dual_textured_triangle_glb(&base, &normal, false);
+    let (store, hash) = process_with_proxy_policy(valid);
+    assert_eq!(store.record(hash).unwrap().state, AssetState::Ready);
+
+    let end = &base[base.len() - 12..];
+    let mut overrun = base.clone();
+    overrun[33..37].copy_from_slice(&u32::MAX.to_be_bytes());
+    for broken in [
+        [base.as_slice(), end].concat(),
+        [base.as_slice(), normal.as_slice()].concat(),
+        [base.as_slice(), b"junk", end].concat(),
+        overrun,
+    ] {
+        for bytes in [
+            dual_textured_triangle_glb(&broken, &normal, false),
+            dual_textured_triangle_glb(&base, &broken, false),
+        ] {
+            let (store, hash) = process_with_proxy_policy(bytes);
+            let record = store.record(hash).unwrap();
+            assert_eq!(record.state, AssetState::Rejected);
+            assert_eq!(
+                record.diagnostics[0].code,
+                AssetDiagnosticCode::InvalidImage
+            );
+            assert_eq!(store.stats().pending_source_bytes, 0);
+            assert_eq!(store.stats().resident_cpu_bytes, 0);
+            assert!(
+                store
+                    .upload_job(AssetMeshKey {
+                        content_hash: hash,
+                        mesh_index: 0
+                    })
+                    .is_err()
+            );
+        }
+    }
+}
