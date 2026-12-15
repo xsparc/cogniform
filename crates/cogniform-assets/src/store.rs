@@ -233,6 +233,23 @@ impl AssetStore {
         self.records.get(&content_hash).map(|stored| &stored.record)
     }
 
+    /// Borrows the selected scene only while its exact-hash asset remains ready.
+    ///
+    /// Legacy mesh-only sources, proxies, queued/rejected assets, and evicted
+    /// records expose no blueprint. This does not compile or mutate a world.
+    #[must_use]
+    pub fn scene_blueprint(
+        &self,
+        content_hash: ContentHash,
+    ) -> Option<&crate::AssetSceneBlueprint> {
+        self.records
+            .get(&content_hash)?
+            .decoded
+            .as_ref()?
+            .scene
+            .as_ref()
+    }
+
     /// Produces an immutable renderer upload job for one ready decoded mesh.
     pub fn upload_job(&self, key: AssetMeshKey) -> Result<AssetUploadJob, AssetError> {
         let stored = self

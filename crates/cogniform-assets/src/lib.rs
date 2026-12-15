@@ -3,10 +3,12 @@
 
 mod error;
 mod glb;
+mod scene;
 mod store;
 mod types;
 
 pub use error::AssetError;
+pub use scene::{AssetSceneBlueprint, AssetSceneNode};
 pub use store::AssetStore;
 pub use types::{
     ASSET_VERTEX_BYTES, AssetAdmission, AssetAlphaMode, AssetDiagnostic, AssetDiagnosticCode,
