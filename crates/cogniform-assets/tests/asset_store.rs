@@ -7380,17 +7380,20 @@ fn standard_scene_selector_is_typed_but_malformed_selector_never_proxies() {
     let base = r#"{"asset":{"version":"2.0"},"buffers":[{"byteLength":36}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36}],"accessors":[{"bufferView":0,"byteOffset":0,"componentType":5126,"count":3,"type":"VEC3"}],"meshes":[{"primitives":[{"attributes":{"POSITION":0},"mode":4}]}]}"#;
     let base = base.strip_suffix('}').unwrap();
     let binary = &source[source.len() - 36..];
-    let valid = glb_with_json(&format!(r#"{base},"scene":0,"scenes":[]}}"#), binary);
+    let valid = glb_with_json(&format!(r#"{base},"scene":0,"scenes":[{{}}]}}"#), binary);
     let valid_hash = content_hash(&valid);
     let mut store = AssetStore::new(AssetStoreConfig {
         unsupported_policy: UnsupportedAssetPolicy::ProxyCuboid,
         ..AssetStoreConfig::default()
     });
     store.enqueue(valid_hash, valid).unwrap();
-    assert_eq!(store.process_next().unwrap().state, AssetState::ProxyReady);
-    assert_eq!(
-        store.record(valid_hash).unwrap().diagnostics[0].code,
-        AssetDiagnosticCode::UnsupportedFeature
+    assert_eq!(store.process_next().unwrap().state, AssetState::Ready);
+    assert!(
+        store
+            .scene_blueprint(valid_hash)
+            .unwrap()
+            .nodes()
+            .is_empty()
     );
 
     let malformed = glb_with_json(&format!(r#"{base},"scene":"zero"}}"#), binary);

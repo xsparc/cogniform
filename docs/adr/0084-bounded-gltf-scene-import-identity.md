@@ -166,6 +166,10 @@ F01 is delivered in dependency order rather than as one cross-domain patch:
 
 ## Consequences
 
+Implementation update, 9 December 2026: CF086 implements the first asset-blueprint
+slice for draft review. The patch compiler and service application remain pending;
+see [implementation evidence](../assets/scene-blueprint.md).
+
 - Authored hierarchy becomes ordinary reviewable world state instead of
   hidden renderer or asset state.
 - The same source and instance identity produce the same ordered patch and

@@ -745,7 +745,7 @@ or backend handles. Processing and explicit eviction remove matching age state
 with the existing queue entry.
 
 The accepted post-MVP scene-import direction keeps authored hierarchy inside
-these same boundaries. A future bounded decoder retains one immutable selected
+these same boundaries. The CF086 bounded decoder retains one immutable selected
 default-scene blueprint beside decoded meshes, with exact blueprint bytes
 included in per-asset and aggregate CPU residency. The assets crate exposes
 that immutable value; a pure `cogniform-procedural` compiler converts one
@@ -764,8 +764,9 @@ cameras, skins, animation, node metadata, and implicit apply/upload remain
 excluded. Ordinary patch preflight, logical hashing, replay, extraction,
 eviction, and exact-hash rehydration remain authoritative. See
 [ADR 0084](../adr/0084-bounded-gltf-scene-import-identity.md). The current
-runtime still rejects scenes and nodes until the staged implementation slices
-land.
+runtime exposes the immutable selected-scene blueprint; pure patch compilation
+and local-service application remain subsequent slices. See the
+[CF086 evidence and limits](../assets/scene-blueprint.md).
 
 Built-in procedures are pure synchronous preparation functions. The local
 service executes a supported typed request under active runtime limits and
