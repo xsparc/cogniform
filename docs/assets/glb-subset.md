@@ -902,3 +902,12 @@ validation, anisotropic GGX, and the exact zero-strength compatibility branch.
 See [ADR 0080](../adr/0080-bounded-gltf-material-anisotropy-texture.md) for
 linear channel semantics, twelve-role accounting, appended affine rows,
 fixed bind-group growth, and adapter capability preflight.
+
+## Embedded PNG boundaries
+
+The first IEND chunk must end the image buffer view exactly. The importer
+walks declared chunk lengths before decoding. It rejects duplicate terminators,
+concatenated PNGs and chunk overruns as InvalidImage, including when a
+proxy policy is enabled. Padding belongs outside the image view. The
+two-texture integration fixture checks both slots and verifies that a failed
+import leaves no upload job or resident pixels.
