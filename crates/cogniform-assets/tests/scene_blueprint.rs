@@ -320,3 +320,39 @@ fn empty_selected_scene_and_quaternion_tolerance_are_explicit() {
     value["nodes"][3]["rotation"] = json!([0, 0, 0, 1.00001]);
     rejects(&value, AssetDiagnosticCode::InvalidJson);
 }
+
+#[test]
+fn every_three_node_edge_set_preserves_only_the_selected_forest() {
+    // Bit 3*i+j denotes i -> j. With node 0 as the only selected root,
+    // enumerate the legal forests independently of the importer's traversal.
+    for mask in 0_u16..512 {
+        let mut nodes = vec![json!({"mesh": 0}); 3];
+        for (i, node) in nodes.iter_mut().enumerate() {
+            let children: Vec<_> = (0..3).filter(|&j| mask & (1 << (3 * i + j)) != 0).collect();
+            if !children.is_empty() {
+                node["children"] = json!(children);
+            }
+        }
+        let document = json!({"scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes});
+        let expected = match mask {
+            0 | 32 | 128 => vec![(0, None)],
+            2 => vec![(0, None), (1, Some(0))],
+            4 => vec![(0, None), (2, Some(0))],
+            6 => vec![(0, None), (1, Some(0)), (2, Some(0))],
+            34 => vec![(0, None), (1, Some(0)), (2, Some(1))],
+            132 => vec![(0, None), (1, Some(2)), (2, Some(0))],
+            _ => {
+                rejects(&document, AssetDiagnosticCode::InvalidJson);
+                continue;
+            }
+        };
+        let (store, hash) = import(document, AssetStoreConfig::default());
+        let scene = store.scene_blueprint(hash).unwrap();
+        let actual: Vec<_> = scene
+            .nodes()
+            .iter()
+            .map(|node| (node.source_index(), node.parent_index()))
+            .collect();
+        assert_eq!(actual, expected, "edge mask {mask}");
+    }
+}
