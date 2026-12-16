@@ -87,3 +87,12 @@ Commands: `cargo fmt --all --check`,
 `cargo doc --workspace --no-deps --all-features --locked --offline` with
 `RUSTDOCFLAGS=-D warnings`, the inspector command above, and the Python safeguard
 and release-policy commands in `.github/workflows/quality.yml`.
+
+## Three-node graph coverage
+
+Run `cargo test --locked -p cogniform-assets --test scene_blueprint`.
+The fixed-root fixture enumerates every subset of the nine directed edges
+on three mesh nodes. Eight forests are legal, including two with a detached
+edge. The retained hierarchy must contain exactly the reachable source
+indices and parents. The other 504 graphs must reject under both policies
+without retaining a blueprint or charging resident bytes.
