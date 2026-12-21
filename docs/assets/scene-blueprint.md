@@ -96,3 +96,13 @@ on three mesh nodes. Eight forests are legal, including two with a detached
 edge. The retained hierarchy must contain exactly the reachable source
 indices and parents. The other 504 graphs must reject under both policies
 without retaining a blueprint or charging resident bytes.
+
+## Trace a mesh instance to its root
+
+The inspector prints a lineage for each selected node. For example, [4, 3, 0]
+means that mesh node 0 inherits local transforms through nodes 4 and 3.
+Call AssetSceneBlueprint::lineage with the original node index to obtain
+the same borrowed records, including the selected node. An unselected node
+returns None even if its mesh is shared. Lookup uses binary search at each
+validated parent, with temporary storage proportional to depth. No matrices
+are composed and no world entity is created.

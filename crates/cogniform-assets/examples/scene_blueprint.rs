@@ -33,8 +33,14 @@ fn main() -> Result<(), &'static str> {
         scene.decoded_bytes()
     );
     for node in scene.nodes() {
+        let lineage: Vec<_> = scene
+            .lineage(node.source_index())
+            .ok_or("missing selected ancestor")?
+            .into_iter()
+            .map(cogniform_assets::AssetSceneNode::source_index)
+            .collect();
         println!(
-            "source_node={} parent={:?} mesh={:?}",
+            "source_node={} parent={:?} mesh={:?} lineage={lineage:?}",
             node.source_index(),
             node.parent_index(),
             node.mesh_index()

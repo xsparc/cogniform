@@ -356,3 +356,29 @@ fn every_three_node_edge_set_preserves_only_the_selected_forest() {
         assert_eq!(actual, expected, "edge mask {mask}");
     }
 }
+
+#[test]
+fn lineage_follows_sparse_source_indices_and_distinguishes_mesh_instances() {
+    let document = json!({
+        "scene": 0, "scenes": [{"nodes": [4, 2]}, {"nodes":[1]}],
+        "nodes": [{"mesh":0}, {"mesh":0}, {"mesh":0}, {"children":[0]},
+                  {"children":[3, 5]}, {"mesh":0}]
+    });
+    let (store, hash) = import(document, AssetStoreConfig::default());
+    let scene = store.scene_blueprint(hash).unwrap();
+    let path = |index| {
+        scene
+            .lineage(index)
+            .unwrap()
+            .into_iter()
+            .map(AssetSceneNode::source_index)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(path(0), [4, 3, 0]);
+    assert_eq!(path(5), [4, 5]);
+    assert_eq!(path(2), [2]);
+    assert_eq!(path(4), [4]);
+    assert!(scene.lineage(1).is_none());
+    assert!(scene.lineage(u32::MAX).is_none());
+    assert_eq!(path(0), [4, 3, 0]);
+}
