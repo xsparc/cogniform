@@ -63,6 +63,28 @@ impl AssetSceneBlueprint {
     pub fn nodes(&self) -> &[AssetSceneNode] {
         &self.nodes
     }
+    /// Resolve a selected source node and its parents in root-to-leaf order.
+    ///
+    /// Indices refer to the original GLB, including gaps from unselected scenes.
+    /// Returns None for an absent source index. No transforms are composed.
+    #[must_use]
+    pub fn lineage(&self, source_index: u32) -> Option<Vec<&AssetSceneNode>> {
+        let mut path = Vec::new();
+        let mut current = Some(source_index);
+        // Admission already validated the forest and bounded its depth.
+        while let Some(index) = current {
+            let offset = self
+                .nodes
+                .binary_search_by_key(&index, AssetSceneNode::source_index)
+                .ok()?;
+            let node = &self.nodes[offset];
+            path.push(node);
+            current = node.parent_index();
+        }
+        path.reverse();
+        Some(path)
+    }
+
     /// Retained record and slice payload bytes, excluding allocator bookkeeping.
     #[must_use]
     pub const fn decoded_bytes(&self) -> u64 {
