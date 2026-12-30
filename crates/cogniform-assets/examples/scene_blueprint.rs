@@ -6,8 +6,8 @@ use cogniform_assets::{AssetStore, AssetStoreConfig, content_hash};
 
 fn main() -> Result<(), &'static str> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    if args.len() != 1 {
-        return Err("usage: scene_blueprint INPUT.glb");
+    if !(1..=2).contains(&args.len()) {
+        return Err("usage: scene_blueprint INPUT.glb [SUBTREE_SOURCE_INDEX]");
     }
     let config = AssetStoreConfig::default();
     let mut source = Vec::new();
@@ -32,7 +32,20 @@ fn main() -> Result<(), &'static str> {
         scene.roots(),
         scene.decoded_bytes()
     );
-    for node in scene.nodes() {
+    let nodes = if let Some(raw) = args.get(1) {
+        let index = raw
+            .to_str()
+            .and_then(|text| text.parse().ok())
+            .ok_or("invalid node index")?;
+        let instances = scene
+            .subtree_instances(index)
+            .ok_or("node outside selected scene")?;
+        println!("subtree={index} instances={}", instances.len());
+        instances
+    } else {
+        scene.nodes().iter().collect()
+    };
+    for node in nodes {
         let lineage: Vec<_> = scene
             .lineage(node.source_index())
             .ok_or("missing selected ancestor")?

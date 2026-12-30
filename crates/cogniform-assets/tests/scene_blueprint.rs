@@ -382,3 +382,29 @@ fn lineage_follows_sparse_source_indices_and_distinguishes_mesh_instances() {
     assert!(scene.lineage(u32::MAX).is_none());
     assert_eq!(path(0), [4, 3, 0]);
 }
+
+#[test]
+fn subtree_preserves_instances_across_groups_without_collecting_other_roots() {
+    let document = json!({
+        "scene": 0, "scenes": [{"nodes": [4, 2]}, {"nodes":[1]}],
+        "nodes": [{"mesh":0}, {"mesh":0}, {"mesh":0}, {"children":[0]},
+                  {"mesh":0,"children":[5, 3, 6]}, {"mesh":0}, {}]
+    });
+    let (store, hash) = import(document, AssetStoreConfig::default());
+    let scene = store.scene_blueprint(hash).unwrap();
+    let indices = |root| {
+        scene
+            .subtree_instances(root)
+            .unwrap()
+            .into_iter()
+            .map(AssetSceneNode::source_index)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(indices(4), [0, 4, 5]);
+    assert_eq!(indices(3), [0]);
+    assert_eq!(indices(2), [2]);
+    assert!(indices(6).is_empty());
+    assert!(scene.subtree_instances(1).is_none());
+    assert!(scene.subtree_instances(u32::MAX).is_none());
+    assert_eq!(indices(4), [0, 4, 5]);
+}
