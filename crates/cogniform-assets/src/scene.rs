@@ -85,6 +85,44 @@ impl AssetSceneBlueprint {
         Some(path)
     }
 
+    /// Mesh-bearing nodes at or below a selected source node, in source order.
+    ///
+    /// Each instance is retained, even for a shared mesh. Returns None for an
+    /// unselected node and an empty vector for a selected, meshless subtree.
+    #[must_use]
+    pub fn subtree_instances(&self, source_index: u32) -> Option<Vec<&AssetSceneNode>> {
+        self.nodes
+            .binary_search_by_key(&source_index, AssetSceneNode::source_index)
+            .ok()?;
+        // A parent may follow its children in the source. Build a temporary
+        // index over the admitted forest without changing retained budgets.
+        let mut children = BTreeMap::<u32, Vec<u32>>::new();
+        for node in &self.nodes {
+            if let Some(parent) = node.parent_index() {
+                children
+                    .entry(parent)
+                    .or_default()
+                    .push(node.source_index());
+            }
+        }
+        let mut pending = vec![source_index];
+        let mut selected = BTreeSet::new();
+        while let Some(index) = pending.pop() {
+            selected.insert(index);
+            if let Some(next) = children.remove(&index) {
+                pending.extend(next);
+            }
+        }
+        Some(
+            self.nodes
+                .iter()
+                .filter(|node| {
+                    node.mesh_index().is_some() && selected.contains(&node.source_index())
+                })
+                .collect(),
+        )
+    }
+
     /// Retained record and slice payload bytes, excluding allocator bookkeeping.
     #[must_use]
     pub const fn decoded_bytes(&self) -> u64 {

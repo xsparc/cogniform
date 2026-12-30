@@ -106,3 +106,12 @@ the same borrowed records, including the selected node. An unselected node
 returns None even if its mesh is shared. Lookup uses binary search at each
 validated parent, with temporary storage proportional to depth. No matrices
 are composed and no world entity is created.
+
+## Inspect part of a scene
+
+Run `cargo run -p cogniform-assets --example scene_blueprint -- model.glb 4`
+to list the mesh instances under source node 4, including 4 if it has a mesh.
+`subtree_instances` walks through grouping nodes and keeps each instance
+in source order, even for shared meshes. An empty group succeeds with zero
+instances. An absent or unselected index fails. The temporary child index
+uses space proportional to the selected scene and creates no entities.
